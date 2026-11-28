@@ -1,0 +1,21 @@
+# Terraform
+.terraform/
+.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.*
+tfplan
+plan.txt
+crash.log
+override.tf
+override.tf.json
+
+# Variable files (only the .example is versioned)
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+!backend.hcl.example
+
+# OS / editor
+.vscode/
+.idea/
+.DS_Store
