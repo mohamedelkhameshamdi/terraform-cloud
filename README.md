@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # terraform-CI-CD
 
 Modular, secure AWS platform deployed with Terraform and validated by a GitHub Actions pipeline.
@@ -58,3 +59,7 @@ Run `terraform destroy` as soon as the demo is finished.
 - `Error acquiring the state lock`: another run is active; wait, or `terraform force-unlock <id>` if it crashed.
 - Target group stays unhealthy: check that the app SG allows port 80 from the ALB SG and that the instance has outbound access (NAT) to install nginx.
 - `use_lockfile` unsupported: upgrade Terraform to >= 1.10.
+=======
+# terraform-cloud
+conception and automated deployment of a Cloud platform
+>>>>>>> add7a5cd8c915da0f3821d39a658a638d406e6db
