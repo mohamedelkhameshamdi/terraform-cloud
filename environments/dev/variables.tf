@@ -1,7 +1,30 @@
 variable "aws_region" {
   type        = string
   description = "AWS deployment region."
-  default     = "eu-west-3"
+  default     = "us-east-1"
+
+  validation {
+    condition     = var.aws_region == "us-east-1"
+    error_message = "The Learner Lab supports only us-east-1."
+  }
+}
+
+variable "existing_instance_profile_name" {
+  type        = string
+  description = "Existing EC2 instance profile; null creates a profile through the security module."
+  default     = "LabInstanceProfile"
+  nullable    = true
+}
+
+variable "db_password" {
+  type        = string
+  description = "RDS master password supplied via TF_VAR_db_password."
+  sensitive   = true
+
+  validation {
+    condition     = length(var.db_password) >= 8 && length(var.db_password) <= 41
+    error_message = "db_password must be between 8 and 41 characters."
+  }
 }
 
 variable "environment" {
@@ -48,18 +71,33 @@ variable "min_size" {
   type        = number
   description = "Minimum number of instances."
   default     = 2
+
+  validation {
+    condition     = var.min_size >= 2 && var.min_size <= 4
+    error_message = "min_size must be between 2 and 4 in the Learner Lab."
+  }
 }
 
 variable "max_size" {
   type        = number
   description = "Maximum number of instances."
   default     = 4
+
+  validation {
+    condition     = var.max_size >= var.min_size && var.max_size <= 4
+    error_message = "max_size must be at least min_size and at most 4."
+  }
 }
 
 variable "desired_capacity" {
   type        = number
   description = "Desired number of instances (null = min_size). Change temporarily to test Auto Scaling."
   default     = null
+
+  validation {
+    condition     = var.desired_capacity == null || (var.desired_capacity >= var.min_size && var.desired_capacity <= var.max_size)
+    error_message = "desired_capacity must be null or between min_size and max_size."
+  }
 }
 
 variable "db_instance_class" {
@@ -95,12 +133,6 @@ variable "db_skip_final_snapshot" {
 variable "enable_nat_gateway" {
   type        = bool
   description = "Create the NAT Gateway for private instances (billed hourly)."
-  default     = true
-}
-
-variable "force_destroy_bucket" {
-  type        = bool
-  description = "Allow destroying the S3 bucket with its content."
   default     = true
 }
 

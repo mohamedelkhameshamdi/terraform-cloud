@@ -12,7 +12,7 @@ terraform {
   #   terraform init -backend-config="bucket=<state-bucket>"   (or -backend-config=backend.hcl)
   backend "s3" {
     key          = "dev/terraform.tfstate"
-    region       = "eu-west-3"
+    region       = "us-east-1"
     encrypt      = true
     use_lockfile = true
   }
@@ -30,6 +30,8 @@ data "aws_availability_zones" "available" {
   state = "available"
 }
 
+data "aws_caller_identity" "current" {}
+
 locals {
   name_prefix = "${var.project_name}-${var.environment}"
   azs         = slice(data.aws_availability_zones.available.names, 0, 2)
@@ -45,8 +47,8 @@ locals {
 module "storage" {
   source = "../../modules/storage"
 
-  name_prefix   = local.name_prefix
-  force_destroy = var.force_destroy_bucket
+  bucket_name   = "${var.project_name}-${var.environment}-${data.aws_caller_identity.current.account_id}-assets"
+  create_bucket = false
 }
 
 module "network" {
@@ -64,9 +66,10 @@ module "network" {
 module "security" {
   source = "../../modules/security"
 
-  name_prefix   = local.name_prefix
-  vpc_id        = module.network.vpc_id
-  s3_bucket_arn = module.storage.bucket_arn
+  name_prefix                    = local.name_prefix
+  vpc_id                         = module.network.vpc_id
+  s3_bucket_arn                  = module.storage.bucket_arn
+  existing_instance_profile_name = var.existing_instance_profile_name
 }
 
 module "load_balancer" {
@@ -105,4 +108,5 @@ module "database" {
   backup_retention_period = var.db_backup_retention_period
   deletion_protection     = var.db_deletion_protection
   skip_final_snapshot     = var.db_skip_final_snapshot
+  db_password             = var.db_password
 }
