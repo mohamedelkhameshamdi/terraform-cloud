@@ -11,6 +11,7 @@ on:
     paths:
       - "environments/**"
       - "modules/**"
+      - ".github/workflows/terraform.yml"
   workflow_dispatch:
     inputs:
       environment:
@@ -20,12 +21,11 @@ on:
         options: [dev, test, prod]
 
 permissions:
-  id-token: write # OIDC federation to AWS (no static keys)
   contents: read
 
 env:
   TF_VERSION: "1.17.2"
-  AWS_REGION: eu-west-3
+  AWS_REGION: us-east-1
   TF_IN_AUTOMATION: "true"
 
 concurrency:
@@ -33,10 +33,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # ------------------------------------------------------------------ CI
   validate-and-plan:
     name: Plan (${{ matrix.env }})
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: >
+      github.event_name == 'pull_request' ||
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -45,6 +47,12 @@ jobs:
     defaults:
       run:
         working-directory: environments/${{ matrix.env }}
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,17 +63,11 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
       - name: terraform fmt
         run: terraform fmt -check -recursive ../..
 
       - name: terraform init
-        run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+        run: terraform init -input=false -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
 
       - name: terraform validate
         run: terraform validate
@@ -90,11 +92,9 @@ jobs:
           name: plan-${{ matrix.env }}
           path: environments/${{ matrix.env }}/plan.txt
 
-  # ------------------------------------------------------------------ CD
-  # Targets a GitHub Environment (Settings > Environments). Add "Required reviewers"
-  # on test and prod to enforce the manual approval before apply.
   apply:
     name: Apply (${{ inputs.environment || 'dev' }})
+    needs: validate-and-plan
     if: >
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
@@ -103,6 +103,12 @@ jobs:
     defaults:
       run:
         working-directory: environments/${{ inputs.environment || 'dev' }}
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -113,14 +119,8 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
       - name: terraform init
-        run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+        run: terraform init -input=false -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
 
       - name: terraform plan
         run: terraform plan -input=false -out=tfplan

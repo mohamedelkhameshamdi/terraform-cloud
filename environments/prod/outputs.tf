@@ -18,11 +18,6 @@ output "db_endpoint" {
   value       = module.database.endpoint
 }
 
-output "db_master_secret_arn" {
-  description = "Secrets Manager secret holding the RDS master password."
-  value       = module.database.master_user_secret_arn
-}
-
 output "assets_bucket" {
   description = "Name of the S3 assets bucket."
   value       = module.storage.bucket_name

@@ -1,9 +1,9 @@
 output "bucket_name" {
   description = "Name of the assets bucket."
-  value       = aws_s3_bucket.this.id
+  value       = var.bucket_name
 }
 
 output "bucket_arn" {
   description = "ARN of the assets bucket."
-  value       = aws_s3_bucket.this.arn
+  value       = "arn:aws:s3:::${var.bucket_name}"
 }

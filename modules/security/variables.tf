@@ -24,3 +24,15 @@ variable "s3_bucket_arn" {
   type        = string
   description = "ARN of the assets bucket the instances may read/write (least privilege)."
 }
+
+variable "existing_instance_profile_name" {
+  type        = string
+  description = "Use an existing instance profile; null creates a least-privilege profile."
+  default     = "LabInstanceProfile"
+  nullable    = true
+
+  validation {
+    condition     = var.existing_instance_profile_name == null || length(trimspace(var.existing_instance_profile_name)) > 0
+    error_message = "existing_instance_profile_name must be null or a non-empty profile name."
+  }
+}

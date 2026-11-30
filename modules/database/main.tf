@@ -19,9 +19,7 @@ resource "aws_db_instance" "this" {
 
   db_name  = var.db_name
   username = var.username
-
-  # AWS generates the password and stores it in Secrets Manager: nothing sensitive in Git.
-  manage_master_user_password = true
+  password = var.db_password
 
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [var.db_sg_id]

@@ -4,8 +4,10 @@
 *.tfstate
 *.tfstate.*
 tfplan
+*.tfplan
 plan.txt
 crash.log
+terraform.tfstate.backup
 override.tf
 override.tf.json
 

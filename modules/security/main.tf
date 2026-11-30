@@ -111,12 +111,14 @@ data "aws_iam_policy_document" "ec2_assume" {
 }
 
 resource "aws_iam_role" "app" {
+  count              = var.existing_instance_profile_name == null ? 1 : 0
   name               = "${var.name_prefix}-app-role"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
 }
 
 resource "aws_iam_role_policy_attachment" "ssm" {
-  role       = aws_iam_role.app.name
+  count      = var.existing_instance_profile_name == null ? 1 : 0
+  role       = aws_iam_role.app[0].name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
@@ -135,12 +137,14 @@ data "aws_iam_policy_document" "s3_access" {
 }
 
 resource "aws_iam_role_policy" "s3_access" {
+  count  = var.existing_instance_profile_name == null ? 1 : 0
   name   = "${var.name_prefix}-s3-access"
-  role   = aws_iam_role.app.id
+  role   = aws_iam_role.app[0].id
   policy = data.aws_iam_policy_document.s3_access.json
 }
 
 resource "aws_iam_instance_profile" "app" {
-  name = "${var.name_prefix}-app-profile"
-  role = aws_iam_role.app.name
+  count = var.existing_instance_profile_name == null ? 1 : 0
+  name  = "${var.name_prefix}-app-profile"
+  role  = aws_iam_role.app[0].name
 }

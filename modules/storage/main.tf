@@ -1,16 +1,5 @@
-data "aws_caller_identity" "current" {}
-
-resource "aws_s3_bucket" "this" {
-  bucket        = "${var.name_prefix}-${data.aws_caller_identity.current.account_id}-assets"
-  force_destroy = var.force_destroy
-
-  tags = {
-    Name = "${var.name_prefix}-assets"
-  }
-}
-
 resource "aws_s3_bucket_versioning" "this" {
-  bucket = aws_s3_bucket.this.id
+  bucket = var.bucket_name
 
   versioning_configuration {
     status = "Enabled"
@@ -18,7 +7,7 @@ resource "aws_s3_bucket_versioning" "this" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-  bucket = aws_s3_bucket.this.id
+  bucket = var.bucket_name
 
   rule {
     apply_server_side_encryption_by_default {
@@ -28,7 +17,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
 }
 
 resource "aws_s3_bucket_public_access_block" "this" {
-  bucket = aws_s3_bucket.this.id
+  bucket = var.bucket_name
 
   block_public_acls       = true
   block_public_policy     = true
@@ -37,7 +26,7 @@ resource "aws_s3_bucket_public_access_block" "this" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
-  bucket = aws_s3_bucket.this.id
+  bucket = var.bucket_name
 
   rule {
     id     = "expire-logs"
@@ -59,11 +48,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
     filter {}
 
     noncurrent_version_expiration {
-      noncurrent_days = 30
+      noncurrent_days = var.noncurrent_expiration_days
     }
 
     abort_incomplete_multipart_upload {
-      days_after_initiation = 7
+      days_after_initiation = var.abort_multipart_days
     }
   }
 
@@ -76,8 +65,8 @@ data "aws_iam_policy_document" "tls_only" {
     effect  = "Deny"
     actions = ["s3:*"]
     resources = [
-      aws_s3_bucket.this.arn,
-      "${aws_s3_bucket.this.arn}/*",
+      "arn:aws:s3:::${var.bucket_name}",
+      "arn:aws:s3:::${var.bucket_name}/*",
     ]
 
     principals {
@@ -94,7 +83,7 @@ data "aws_iam_policy_document" "tls_only" {
 }
 
 resource "aws_s3_bucket_policy" "this" {
-  bucket     = aws_s3_bucket.this.id
+  bucket     = var.bucket_name
   policy     = data.aws_iam_policy_document.tls_only.json
   depends_on = [aws_s3_bucket_public_access_block.this]
 }

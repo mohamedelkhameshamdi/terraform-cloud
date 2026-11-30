@@ -11,6 +11,11 @@ variable "vpc_id" {
 variable "public_subnet_ids" {
   type        = list(string)
   description = "Public subnets in which the ALB is placed (at least two AZs)."
+
+  validation {
+    condition     = length(var.public_subnet_ids) >= 2
+    error_message = "The ALB requires public subnets in at least two availability zones."
+  }
 }
 
 variable "alb_sg_id" {

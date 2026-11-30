@@ -6,6 +6,11 @@ variable "name_prefix" {
 variable "db_subnet_ids" {
   type        = list(string)
   description = "Private database subnets (at least two AZs)."
+
+  validation {
+    condition     = length(var.db_subnet_ids) >= 2
+    error_message = "The DB subnet group requires subnets in at least two availability zones."
+  }
 }
 
 variable "db_sg_id" {
@@ -44,8 +49,19 @@ variable "db_name" {
 
 variable "username" {
   type        = string
-  description = "Master username. The password is generated and stored by AWS in Secrets Manager."
+  description = "Master username."
   default     = "dbadmin"
+}
+
+variable "db_password" {
+  type        = string
+  description = "Master password supplied through TF_VAR_db_password."
+  sensitive   = true
+
+  validation {
+    condition     = length(var.db_password) >= 8 && length(var.db_password) <= 41
+    error_message = "db_password must be between 8 and 41 characters."
+  }
 }
 
 variable "multi_az" {

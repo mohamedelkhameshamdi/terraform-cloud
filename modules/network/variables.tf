@@ -26,16 +26,31 @@ variable "azs" {
 variable "public_subnet_cidrs" {
   type        = list(string)
   description = "CIDRs of the public subnets (one per AZ)."
+
+  validation {
+    condition     = length(var.public_subnet_cidrs) == 2 && alltrue([for cidr in var.public_subnet_cidrs : can(cidrnetmask(cidr))])
+    error_message = "Exactly two valid public subnet CIDRs are required."
+  }
 }
 
 variable "app_subnet_cidrs" {
   type        = list(string)
   description = "CIDRs of the private application subnets (one per AZ)."
+
+  validation {
+    condition     = length(var.app_subnet_cidrs) == 2 && alltrue([for cidr in var.app_subnet_cidrs : can(cidrnetmask(cidr))])
+    error_message = "Exactly two valid application subnet CIDRs are required."
+  }
 }
 
 variable "db_subnet_cidrs" {
   type        = list(string)
   description = "CIDRs of the private database subnets (one per AZ)."
+
+  validation {
+    condition     = length(var.db_subnet_cidrs) == 2 && alltrue([for cidr in var.db_subnet_cidrs : can(cidrnetmask(cidr))])
+    error_message = "Exactly two valid database subnet CIDRs are required."
+  }
 }
 
 variable "enable_nat_gateway" {

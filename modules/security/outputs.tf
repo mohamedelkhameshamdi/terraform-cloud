@@ -15,5 +15,5 @@ output "db_sg_id" {
 
 output "instance_profile_name" {
   description = "IAM instance profile attached to the application instances."
-  value       = aws_iam_instance_profile.app.name
+  value       = var.existing_instance_profile_name != null ? var.existing_instance_profile_name : aws_iam_instance_profile.app[0].name
 }

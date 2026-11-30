@@ -27,6 +27,11 @@ variable "min_size" {
 variable "max_size" {
   type        = number
   description = "Maximum number of instances."
+
+  validation {
+    condition     = var.max_size >= var.min_size
+    error_message = "max_size must be greater than or equal to min_size."
+  }
 }
 
 variable "desired_capacity" {
