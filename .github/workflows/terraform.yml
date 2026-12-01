@@ -55,7 +55,7 @@ jobs:
     env:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
     steps:
-      - name: Checkout
+      - name: Checkout1
         uses: actions/checkout@v4
 
       - name: Install Terraform
